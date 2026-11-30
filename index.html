@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RM2027 空中系统科技树 — 机械与机电组培训版</title>
+<style>
+  :root {
+    --bg-dark: #101419;
+    --bg-panel: #192028;
+    --border-dim: #323e4d;
+    --border-gold: #e5a93c;
+    --gold: #f0b849;
+    --gold-glow: rgba(240, 184, 73, 0.35);
+    --text-main: #e6edf5;
+    --text-sub: #8f9fad;
+    --line-default: #3d4a5c;
+    --line-active: #f0b849;
+    --line-upstream: #4ecdc4;
+    /* 3 Tracks */
+    --cat-struct: #5c9ce6;  /* 机体结构与防护线 */
+    --cat-power:  #52c48a;  /* 动力飞控与安全线 */
+    --cat-hangar: #e68a45;  /* 机库与裁判系统线 */
+    --cat-final:  #f25f5c;  /* 检录与赛场实战 */
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background-color: var(--bg-dark);
+    background-image:
+      radial-gradient(circle at 18% 15%, rgba(240, 184, 73, 0.06) 0%, transparent 45%),
+      linear-gradient(rgba(255,255,255,0.024) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.024) 1px, transparent 1px);
+    background-size: 100% 100%, 38px 38px, 38px 38px;
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+  }
+
+  header {
+    background: linear-gradient(180deg, #1b222b 0%, #13181f 100%);
+    border-bottom: 2px solid #2b3542;
+    padding: 14px 28px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.45);
+  }
+
+  .title-block { display: flex; align-items: center; gap: 14px; }
+
+  .emblem {
+    width: 46px;
+    height: 46px;
+    background: linear-gradient(135deg, #2e3947, #171d24);
+    border: 1.5px solid var(--border-gold);
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    color: var(--gold);
+    font-size: 13px;
+    line-height: 1.1;
+    box-shadow: inset 0 0 12px rgba(240, 184, 73, 0.15);
+  }
+
+  .title-text h1 { font-size: 18px; font-weight: 700; color: #fff; }
+  .title-text p { font-size: 12px; color: var(--text-sub); margin-top: 3px; }
+
+  .hud-controls { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+
+  .progress-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #12171d;
+    border: 1px solid var(--border-dim);
+    padding: 6px 14px;
+    border-radius: 4px;
+  }
+
+  .progress-label { font-size: 12px; color: var(--text-sub); }
+  .progress-bar-bg { width: 105px; height: 8px; background: #26303d; border-radius: 4px; overflow: hidden; }
+  .progress-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #d4922a, #ffd166); transition: width 0.3s ease; }
+  .progress-count { font-size: 13px; font-weight: 700; color: var(--gold); min-width: 46px; text-align: right; }
+
+  .btn-hud {
+    background: #232c38;
+    color: var(--text-main);
+    border: 1px solid var(--border-dim);
+    padding: 6px 12px;
+    font-size: 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-hud:hover { border-color: var(--gold); color: var(--gold); background: #2a3442; }
+
+  .legend-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 28px;
+    background: rgba(18, 23, 29, 0.9);
+    border-bottom: 1px solid #232c37;
+    font-size: 12px;
+    color: var(--text-sub);
+    gap: 12px;
+  }
+
+  .legend-items { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; }
+  .hint-text { color: #7e8fa3; }
+
+  .tree-viewport { flex: 1; overflow-x: auto; overflow-y: auto; padding: 22px 28px 48px; }
+  .tree-stage { position: relative; min-width: 1460px; margin: 0 auto; }
+
+  .tier-headers {
+    display: grid;
+    grid-template-columns: 72px repeat(6, 206px);
+    gap: 24px;
+    margin-bottom: 16px;
+  }
+
+  .tier-header {
+    background: linear-gradient(180deg, rgba(38,48,61,0.72), rgba(21,27,34,0.72));
+    border-top: 2px solid #3c495a;
+    border-bottom: 1px solid #2a3442;
+    padding: 8px 8px;
+    text-align: center;
+  }
+
+  .tier-header.tier-elite {
+    border-top-color: var(--gold);
+    background: linear-gradient(180deg, rgba(240,184,73,0.14), rgba(21,27,34,0.78));
+  }
+
+  .tier-roman { font-size: 16px; font-weight: 800; letter-spacing: 1.5px; color: #d0dae6; }
+  .tier-elite .tier-roman { color: var(--gold); }
+  .tier-name { font-size: 11px; color: var(--text-sub); margin-top: 2px; }
+
+  .tree-body { position: relative; min-height: 520px; }
+
+  svg#connections {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .conn-path {
+    fill: none;
+    stroke: var(--line-default);
+    stroke-width: 2;
+    transition: stroke 0.2s, stroke-width 0.2s, opacity 0.2s;
+  }
+  .conn-path.dimmed { opacity: 0.16; }
+  .conn-path.highlight-up { stroke: var(--line-upstream); stroke-width: 2.8; filter: drop-shadow(0 0 4px rgba(78,205,196,0.5)); }
+  .conn-path.highlight-down { stroke: var(--line-active); stroke-width: 2.8; filter: drop-shadow(0 0 4px rgba(240,184,73,0.55)); }
+  .conn-path.researched { stroke: rgba(240, 184, 73, 0.65); stroke-width: 2.2; }
+
+  .nodes-grid {
+    display: grid;
+    grid-template-columns: 72px repeat(6, 206px);
+    grid-template-rows: repeat(3, 152px);
+    gap: 24px 24px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .lane-label {
+    background: rgba(24, 30, 38, 0.85);
+    border: 1px solid #2b3542;
+    border-left: 3px solid var(--lane-color, #5c9ce6);
+    border-radius: 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 8px 4px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--lane-color, #cbd5e1);
+    letter-spacing: 1px;
+    writing-mode: horizontal-tb;
+    line-height: 1.45;
+  }
+
+  .tech-node {
+    background: linear-gradient(160deg, #242d38 0%, #192028 100%);
+    border: 1.5px solid var(--border-dim);
+    border-left: 4px solid var(--cat-color, #5c9ce6);
+    border-radius: 4px;
+    padding: 10px 11px;
+    cursor: pointer;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: transform 0.18s ease, border-color 0.2s, box-shadow 0.2s, opacity 0.2s;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+    user-select: none;
+  }
+
+  .tech-node::after {
+    content: "";
+    position: absolute;
+    top: 0; right: 0;
+    border-style: solid;
+    border-width: 0 11px 11px 0;
+    border-color: transparent #101419 transparent transparent;
+  }
+
+  .tech-node:hover {
+    transform: translateY(-2px);
+    background: linear-gradient(160deg, #2d3847 0%, #202832 100%);
+    border-color: #6b7d94;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+  }
+
+  .tech-node.selected { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 0 18px var(--gold-glow); }
+  .tech-node.dimmed { opacity: 0.25; }
+  .tech-node.researched {
+    background: linear-gradient(160deg, #302b1d 0%, #1e1c16 100%);
+    border-color: rgba(240, 184, 73, 0.78);
+    box-shadow: inset 0 0 14px rgba(240, 184, 73, 0.12), 0 4px 14px rgba(0,0,0,0.4);
+  }
+
+  .node-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+  .node-badge {
+    font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 2px;
+    background: rgba(255,255,255,0.07); color: var(--cat-color, #9fb2c7);
+  }
+  .node-rule { font-size: 10px; color: #f6c453; font-weight: 700; }
+
+  .node-title { font-size: 13.5px; font-weight: 700; color: #fff; margin-top: 6px; line-height: 1.28; }
+  .tech-node.researched .node-title { color: #ffe39e; }
+
+  .node-sub {
+    font-size: 11px; color: var(--text-sub); margin-top: 4px; line-height: 1.38;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+
+  .node-footer {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 6px; padding-top: 6px;
+    border-top: 1px solid rgba(255,255,255,0.07);
+    font-size: 10.5px; color: #7e8fa3;
+  }
+  .status-pill { font-weight: 600; color: #7f91a5; }
+  .tech-node.researched .status-pill { color: var(--gold); }
+
+  /* Drawer */
+  .drawer-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.48); z-index: 90;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s;
+  }
+  .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+
+  .detail-drawer {
+    position: fixed; top: 0; right: -440px; width: 420px; max-width: 92vw; height: 100vh;
+    background: #161c23; border-left: 2px solid var(--border-gold); z-index: 100;
+    padding: 24px 22px; display: flex; flex-direction: column; gap: 15px; overflow-y: auto;
+    transition: right 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: -12px 0 36px rgba(0,0,0,0.65);
+  }
+  .detail-drawer.open { right: 0; }
+
+  .drawer-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--border-dim); }
+  .drawer-tier { font-size: 11px; font-weight: 700; color: var(--gold); letter-spacing: 0.8px; }
+  .drawer-title { font-size: 19px; font-weight: 700; color: #fff; margin-top: 4px; }
+  .close-btn { background: #232c38; border: 1px solid var(--border-dim); color: #ccc; width: 30px; height: 30px; border-radius: 4px; cursor: pointer; font-size: 16px; }
+  .close-btn:hover { border-color: var(--gold); color: var(--gold); }
+
+  .drawer-section h3 { font-size: 11.5px; color: var(--gold); letter-spacing: 0.8px; margin-bottom: 7px; }
+  .drawer-section p, .drawer-section li { font-size: 13px; line-height: 1.62; color: #d3dde8; }
+  .drawer-section ul { padding-left: 18px; display: flex; flex-direction: column; gap: 5px; }
+
+  .rule-box {
+    background: rgba(240, 184, 73, 0.08);
+    border-left: 3px solid var(--gold);
+    padding: 9px 11px;
+    border-radius: 3px;
+    font-size: 12.5px;
+    color: #f4dfab;
+    line-height: 1.55;
+  }
+
+  .tag-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag-chip { background: #232c38; border: 1px solid #394657; padding: 3px 8px; border-radius: 3px; font-size: 11.5px; color: #c7d5e4; }
+
+  .research-btn {
+    margin-top: auto; padding: 12px; font-size: 14px; font-weight: 700; border-radius: 4px;
+    cursor: pointer; border: 1.5px solid var(--gold);
+    background: linear-gradient(180deg, #e5a93c, #b97d1d); color: #111418; transition: all 0.2s;
+  }
+  .research-btn:hover { filter: brightness(1.1); }
+  .research-btn.is-done { background: #222a35; color: var(--gold); }
+
+  @media print {
+    header, .legend-bar, .detail-drawer, .drawer-backdrop { display: none !important; }
+    body { background: #101419; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .tree-viewport { overflow: visible; padding: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title-block">
+    <div class="emblem">RM27<br>MECH</div>
+    <div class="title-text">
+      <h1>RM2027 空中系统科技树 · 机械与机电组培训版</h1>
+      <p>面向“4机+机库”全自动撞击工况（≤150g 极致轻量化 / 全向防弹桨保 / 4Wh 动力 / 机库平台部署）</p>
+    </div>
+  </div>
+  <div class="hud-controls">
+    <div class="progress-box">
+      <span class="progress-label">培训进度</span>
+      <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFill"></div></div>
+      <span class="progress-count" id="progressCount">0 / 18</span>
+    </div>
+    <button class="btn-hud" onclick="window.print()">打印 / 另存为 PDF</button>
+    <button class="btn-hud" onclick="resetProgress()">重置进度</button>
+  </div>
+</header>
+
+<div class="legend-bar">
+  <div class="legend-items">
+    <div class="legend-item"><span class="legend-dot" style="background:var(--cat-struct)"></span>机体结构与防护线</div>
+    <div class="legend-item"><span class="legend-dot" style="background:var(--cat-power)"></span>动力飞控与安全线</div>
+    <div class="legend-item"><span class="legend-dot" style="background:var(--cat-hangar)"></span>机库与裁判系统线</div>
+    <div class="legend-item"><span class="legend-dot" style="background:var(--cat-final)"></span>检录验收与赛场实战</div>
+    <div class="legend-item"><span style="color:var(--gold);font-weight:700;">S#</span> 制作规范强制条例</div>
+  </div>
+  <div class="hint-text">单击节点看详细规范与培训要点 · 双击点亮进度 · 悬停高亮前后置依赖</div>
+</div>
+
+<div class="tree-viewport">
+  <div class="tree-stage">
+    <div class="tier-headers">
+      <div></div>
+      <div class="tier-header"><div class="tier-roman">TIER I</div><div class="tier-name">规则解构与底座</div></div>
+      <div class="tier-header"><div class="tier-roman">TIER II</div><div class="tier-name">核心选型与构型</div></div>
+      <div class="tier-header"><div class="tier-roman">TIER III</div><div class="tier-name">关键子系统设计</div></div>
+      <div class="tier-header"><div class="tier-roman">TIER IV</div><div class="tier-name">整机集成与联调</div></div>
+      <div class="tier-header tier-elite"><div class="tier-roman">TIER V</div><div class="tier-name">检录红线验收</div></div>
+      <div class="tier-header tier-elite"><div class="tier-roman">TIER VI</div><div class="tier-name">量产快修与实战</div></div>
+    </div>
+
+    <div class="tree-body" id="treeBody">
+      <svg id="connections"></svg>
+      <div class="nodes-grid" id="nodesGrid"></div>
+    </div>
+  </div>
+</div>
+
+<div class="drawer-backdrop" id="drawerBackdrop" onclick="closeDrawer()"></div>
+<aside class="detail-drawer" id="detailDrawer">
+  <div class="drawer-header">
+    <div>
+      <div class="drawer-tier" id="dTier">TIER I</div>
+      <div class="drawer-title" id="dTitle">节点名称</div>
+    </div>
+    <button class="close-btn" onclick="closeDrawer()">✕</button>
+  </div>
+  <div class="drawer-section">
+    <h3>RM2027 强制规则红线</h3>
+    <div class="rule-box" id="dRule"></div>
+  </div>
+  <div class="drawer-section">
+    <h3>机械/机电组培训要点</h3>
+    <ul id="dSkills"></ul>
+  </div>
+  <div class="drawer-section">
+    <h3>关键工具 / 工艺 / 选型</h3>
+    <div class="tag-list" id="dTags"></div>
+  </div>
+  <div class="drawer-section">
+    <h3>工程避坑与与算法组接口</h3>
+    <p id="dTip"></p>
+  </div>
+  <button class="research-btn" id="dResearchBtn" onclick="toggleCurrentResearch()">点亮此科技节点</button>
+</aside>
+
+<script>
+const CATEGORIES = {
+  struct: { label: '结构防护', color: '#5c9ce6' },
+  power:  { label: '动力飞控', color: '#52c48a' },
+  hangar: { label: '机库系统', color: '#e68a45' },
+  final:  { label: '检录实战', color: '#f25f5c' }
+};
+
+const LANES = [
+  { row: 1, name: '机体结构\n与防护线', color: '#5c9ce6' },
+  { row: 2, name: '动力飞控\n与安全线', color: '#52c48a' },
+  { row: 3, name: '机库机构\n与裁判线', color: '#e68a45' }
+];
+
+const NODES = [
+  // ===== ROW 1: 机体结构与防护线 =====
+  {
+    id: 'r1_t1', col: 1, row: 1, tier: 'TIER I', cat: 'struct', rule: 'S76 / S64',
+    title: '尺寸-重量死线与设计底座',
+    sub: '理解 y=(0.3225-x)/0.001225 强耦合与 CAD 建模',
+    ruleText: 'S76：重量 x∈[0.15, 0.249]kg 时，最大伸展尺寸 y=(0.3225-x)/0.001225 mm（越重尺寸越小！）；x<0.15kg 时 y=141mm。S64：空中机器人与机库独立判定再设计。',
+    skills: [
+      '建立质量预算表（精确到 0.5g）：电池、电机、飞控、算力/传感器、机架、桨保逐项分配',
+      '明确目标甜点区：整机控制在 ≤150g 以拿满 141×141×141mm 空间（约 2~2.5 寸涵道机尺度）',
+      '掌握 SolidWorks / Fusion 360 参数化建模、重心与转动惯量估算',
+      '熟悉碳板 CNC、3D 打印（PA12-CF / TPU / 尼龙）与轻量化紧固件（尼龙/钛螺丝）'
+    ],
+    tags: ['≤150g甜点区', '141mm包络', '质量预算表', 'SolidWorks'],
+    tip: '这是与高飞团队 FAST-Drone-250（~1kg）最大的区别！授课第一步必须让机械组把“克克计较”刻进 DNA。',
+    prereqs: []
+  },
+  {
+    id: 'r1_t2', col: 2, row: 1, tier: 'TIER II', cat: 'struct', rule: 'S76 / 2.2.1',
+    title: '微型高刚度机架构型',
+    sub: '平面四旋翼 / 共轴 / 涵道一体机架与模态分析',
+    ruleText: '2.2.1 充分再设计：改变升力单元布置（如平面改共轴）或主要承载体系。2.2.3 无效再设计：仅换桨叶/电机/电池或加非承载桨保。',
+    skills: [
+      '对比“碳板主承力+3D打印涵道”与“一体化尼龙烧结(SLS)壳体”的刚重比',
+      '进行机臂一阶固有频率分析（避开电机高频激励，防止飞控陀螺仪共振）',
+      '合理布置重心（CG），确保电池与视觉/算力板对称分布，减小俯仰/滚转转动惯量',
+      '规划内部走线通道，避免裸露线芯（S31）及尖锐边缘（S34）'
+    ],
+    tags: ['碳纤+SLS尼龙', '一阶模态避振', '重心分配', '无尖锐边'],
+    tip: '机架太软会导致飞控 D 项高频啸叫、电机发烫，甚至让视觉组的光流/VIO 彻底漂移。',
+    prereqs: ['r1_t1']
+  },
+  {
+    id: 'r1_t3', col: 3, row: 1, tier: 'TIER III', cat: 'struct', rule: 'S78 / S33',
+    title: '全方向防弹桨保与气动',
+    sub: '上下周向全封闭、孔径<17mm、气动损失控制',
+    ruleText: 'S78：所有桨叶须全方向防护（上/下/周向连续封闭），孔径<17mm（17mm弹丸无法穿过）；运行中不得变形侵入桨叶扫掠空间；S33：允许用渔网做空中机器人保护罩。',
+    skills: [
+      '设计上下防护格栅：平衡“孔径<17mm”与“最小化进/出气阻力（推力损失控制在15%以内）”',
+      '优化涵道唇口与桨尖间隙（1~2mm），提升静推力效率并防止跌落变形刮桨',
+      '选型/测试柔性桨叶（S78建议），降低碰擦后断桨失控风险',
+      '评估碳杆骨架+高强度防弹渔网 vs 一体打印蜂窝罩的重量与耐撞性'
+    ],
+    tags: ['孔径<17mm', '涵道间隙', '气动效率', '柔性桨叶'],
+    tip: '上下全包格栅极易吃掉 20% 以上的推力！务必在拉力台实测“裸桨 vs 带全包桨保”的推力衰减。',
+    prereqs: ['r1_t2', 'r2_t2']
+  },
+  {
+    id: 'r1_t4', col: 4, row: 1, tier: 'TIER IV', cat: 'struct', rule: '表5-1 / S79',
+    title: '碰撞冲击与抗碾压缓冲',
+    sub: '满足基地/前哨站面累积冲量与坠地抗压保护',
+    ruleText: '表5-1/5-2：空中机器人冲击基地/前哨站装甲造成 200 血伤害，需满足接触时间与面累积冲量 ∬FdtdS 阈值；S79提示：停桨坠地后可能被地面机器人碰撞或碾压。',
+    skills: [
+      '研究撞击工况：在 ≤150g 质量下，通过前部缓冲结构调节接触时间与接触面积 S，稳定触发薄膜力检测',
+      '设计核心电子件（飞控/电池/摄像头）的防撞笼与 TPU 吸能缓冲区',
+      '防卡死与防固连设计（R52）：机身外轮廓光滑圆润，避免撞击后挂在场地结构或敌车上',
+      '与算法组对齐：提供精确的传感器刚性安装位与外参基准面（减少撞击后外参偏移）'
+    ],
+    tags: ['面累积冲量', 'TPU吸能', '防碾压笼', '外参基准面'],
+    tip: '别把飞机做成“一次性易碎品”——不仅要撞出 200 伤害，还要保证跌落测试和实战擦碰后结构不散架。',
+    prereqs: ['r1_t3']
+  },
+  {
+    id: 'r1_t5', col: 5, row: 1, tier: 'TIER V', cat: 'final', rule: 'S77 / S78',
+    title: '检录盒与500mm跌落验收',
+    sub: '自备刚性敞口检录盒、17mm过球与三向跌落测试',
+    ruleText: 'S77：自备与实测重量对应尺寸匹配的刚性敞口容器，任意伸展态不得超出。S78：17mm弹丸任意位置无法穿过；500mm高度底面/侧面/顶面三向自由跌落至地胶无明显变形或损坏。',
+    skills: [
+      '制作高精度刚性敞口检录盒（预留 1~2mm 装配余量，防止检录现场卡壳）',
+      '执行 17mm 标准弹丸全表面“过球盲测”，重点排查涵道接缝与电机座死角',
+      '执行 500mm 高度底面、侧面、顶面三向自由跌落测试（铺设 2mm PVC 地胶模拟赛场）',
+      '核查外观规范：无反光超标（S36 ≤30Gs）、无对方颜色超标（S37）、无线芯裸露（S31）'
+    ],
+    tags: ['自备检录盒', '500mm三向跌落', '17mm过球', '外观合规'],
+    tip: '强烈建议在赛前 2 周就按最高标准做 10 次以上 500mm 跌落破坏性摸底，绝不要在检录台首测！',
+    prereqs: ['r1_t4', 'r2_t4']
+  },
+  {
+    id: 'r1_t6', col: 6, row: 1, tier: 'TIER VI', cat: 'final', rule: '表3-1 / R48',
+    title: '多机量产一致性与赛场快修',
+    sub: 'BO5 12台备机管理、唯一标识与 3 分钟准备快换',
+    ruleText: '表3-1：主力 4 台 + 备用 BO2/3 4台 / BO5 8台（共需 8~12 台）。附录1：主体结构带唯一标识，更换需报备。R47：3分钟准备阶段不得启动桨叶。',
+    skills: [
+      '建立 8~12 台空中机器人的标准化 BOM 与装配工艺卡片，确保每台重心、推重比一致',
+      '模块化快拆设计：桨叶、涵道、电池、灯板支持无焊接快速更换',
+      '制定“预检录唯一标识保护”与备件盒管理清单，避免赛中维修违规',
+      '配合安全员演练：3分钟准备阶段严禁转桨（R47），确认 2.4m 围挡防出界安全边界（R48）'
+    ],
+    tags: ['12台量产', '模块化快换', '唯一标识管理', 'R47禁转桨'],
+    tip: '打到淘汰赛 BO5 需要 12 台高一致性飞机，手工搓 1 台能飞不算成功，能稳定复制 12 台才是真工程能力。',
+    prereqs: ['r1_t5', 'r3_t5']
+  },
+
+  // ===== ROW 2: 动力飞控与安全线 =====
+  {
+    id: 'r2_t1', col: 1, row: 2, tier: 'TIER I', cat: 'power', rule: 'S4 / S75 / S76',
+    title: '4Wh 能源与微机电基础',
+    sub: '锂电选型、4Wh 容量红线、电压上限与基础焊接',
+    ruleText: 'S4：空中机器人允许使用其他正规厂家锂电池。S76：最大供电总容量 4Wh，最大工作电压 30V。S75：需具备持续悬停至少 10 秒的功能。',
+    skills: [
+      '换算 4Wh 电池上限：如 1S(3.8V)≤1050mAh、2S(7.6V)≤520mAh、3S(11.4V)≤350mAh',
+      '理解高倍率放电（C数）与内阻对大机动瞬间压降的影响（防止机载算力/飞控掉电重启）',
+      '掌握微型电子件焊接（0402/0603、SH1.0/GH1.25 接插件、硅胶线防拉扯固定）',
+      '建立电源分配与防反接、防短路保护规范（R39 严禁冒烟明火）'
+    ],
+    tags: ['≤4Wh红线', '高C数锂电', '防掉电重启', '微焊接'],
+    tip: '4Wh 能量极小！如果选 2S 450mAh 电池，机载计算单元与电机共用供电时，满油门瞬间极易拉低电压导致死机，必须做好独立稳压（BEC）。',
+    prereqs: []
+  },
+  {
+    id: 'r2_t2', col: 2, row: 2, tier: 'TIER II', cat: 'power', rule: 'S75 / S76',
+    title: '微型动力系统选型与拉力测试',
+    sub: '无刷电机 KV、电调、2寸桨匹配与推重比验证',
+    ruleText: '在 ≤150g 质量、≤4Wh 能量与全向桨保气动损失下，既要满足 ≥10s 稳定悬停（S75），又要提供冲刺撞击所需的瞬时加速度。',
+    skills: [
+      '选型 1103/1202.5/1303.5 级微型无刷电机与 2~2.5 寸多叶桨，匹配 2S/3S 合适 KV 值',
+      '选型超轻 AIO（飞控+四合一电调一体板，如 12A~20A BLHeli_S/32），把电控重量压到 10g 内',
+      '搭建微型静拉力测试台：实测油门-推力-电流-效率曲线，确保悬停油门 ≤40%（推重比 ≥2.5）',
+      '估算实战续航：在 4Wh 电量下核算“悬停+冲刺+算力功耗”总工作时间（建议 ≥2~3 分钟）'
+    ],
+    tags: ['AIO一体飞控', '推重比≥2.5', '拉力台实测', '效率曲线'],
+    tip: '不要盲信厂家标称拉力！套上 RM 要求的 17mm 全包桨保后，必须上拉力台重新标定真实推力与电流。',
+    prereqs: ['r2_t1']
+  },
+  {
+    id: 'r2_t3', col: 3, row: 2, tier: 'TIER III', cat: 'power', rule: 'S79 / S19 / S20',
+    title: '微型飞控固件与一控四急停',
+    sub: 'PX4/Betaflight/自研飞控、失控保护与安全员急停',
+    ruleText: 'S19：仅允许指定 2.4G 遥控器（DT7/富斯i6X/天地飞等）。S20：除空中机器人外需一一对应（空中允许一控四）。S79：任意时刻同时控制场上所有空中机器人紧急停桨，失控自动停桨。',
+    skills: [
+      '对比并部署适配微型机的飞控方案（如轻量 PX4 / Betaflight+外部定高 / 自研 STM32 飞控）',
+      '实现“一控四”多接收机同时绑定与低延迟紧急停桨逻辑（硬件级/固件级 Kill Switch）',
+      '配置严格的失控保护（Failsafe）：关闭遥控器后 0.5s 内所有电机立即停桨',
+      '做好飞控 IMU 软减震安装（硅胶减震球）与机载算力板的串口/SPI 高频通信布线'
+    ],
+    tags: ['一控四急停', 'Failsafe停桨', 'IMU减震', 'S19指定遥控'],
+    tip: '检录必考项（S79）：直接关掉遥控器电源，4台飞机必须立刻停桨！且比赛时安全员一旦触发急停即罚下（R30），平时防误触保护也要做好。',
+    prereqs: ['r2_t2']
+  },
+  {
+    id: 'r2_t4', col: 4, row: 2, tier: 'TIER IV', cat: 'power', rule: 'S80 / S81',
+    title: '航行外观灯与整机抗振调参',
+    sub: '7颗XL-3528直流灯板、PID抗振调优与悬停测试',
+    ruleText: 'S80：顶面中心圆形灯组（法向≤10°、最高面），7颗 XL-3528SURUBC 红蓝双色LED，包络圆≤24mm，必须直流驱动（禁PWM/扫描），可切红/蓝。S81：通信指示灯须与己方同色。',
+    skills: [
+      '按 S80 设计并打样 Ø≤24mm 圆形恒流/直流驱动 PCB 灯板（严禁 PWM 调光防相机频闪条纹）',
+      '设计灯板红蓝物理拨码或电控切换开关，并确保顶面无遮挡、无歪斜',
+      '分析黑匣子（Blackbox）频谱日志，配置动态陷波滤波（Notch Filter）与姿态环 PID',
+      '完成室内无风与模拟空调风（4.1节提示）下的 10 秒以上稳定悬停测试'
+    ],
+    tags: ['XL-3528SURUBC', '直流驱动禁PWM', 'Blackbox频谱', 'PID调参'],
+    tip: 'S80 的“禁止 PWM 驱动”是极易踩雷的硬指标！用普通 WS2812 或 MCU PWM 控亮度在高速相机下会有暗纹，直接检录不通过。',
+    prereqs: ['r2_t3', 'r1_t2']
+  },
+  {
+    id: 'r2_t5', col: 5, row: 2, tier: 'TIER V', cat: 'final', rule: 'S75 / S79 / S80',
+    title: '悬停、急停与电磁兼容验收',
+    sub: '10秒悬停展示、关控自动停桨、灯组与无干扰自检',
+    ruleText: 'S75：持续悬停≥10s。S79：关闭遥控器展示自动停桨。S22/S23：除遥控器/裁判系统/可见光外禁无线通信，不得产生 2.3~2.55GHz 等频段干扰。',
+    skills: [
+      '演练检录全流程：单机 10s 悬停展示 → 4机同控急停展示 → 关控自动停桨展示',
+      '使用相机在规定曝光下实拍航行外观灯，确认无明暗条纹、无偏色发白',
+      '核查整机无违规无线模块（机载算力板如带 Wi-Fi/蓝牙须物理拆除或彻底禁用，防 S22/S23 违规）',
+      '与算法组联合进行“全自动起飞→定高→撞击模拟靶→急停”全链路安全联调'
+    ],
+    tags: ['10s悬停检录', '关控停桨', '禁用WiFi/蓝牙', '算法联调'],
+    tip: '很多开发板（如树莓派/香橙派/Orin）自带 Wi-Fi/蓝牙模块，上场前务必确认硬件拆除或彻底关闭射频，避免无线干扰判罚。',
+    prereqs: ['r2_t4']
+  },
+  {
+    id: 'r2_t6', col: 6, row: 2, tier: 'TIER VI', cat: 'final', rule: 'R48 / R49 / R62',
+    title: '全自动空地协同与赛场安全',
+    sub: '2.4m围挡防出界、禁区规避与高鲁棒实战冗余',
+    ruleText: 'R48：不得飞出战场外（红牌，同场其他局次禁赛）。R49：飞行不稳定将被主裁判罚下。R62/R64：不得击打能量机关/机库，不得进飞镖发射站禁区。',
+    skills: [
+      '配合算法组建立“电子围栏”物理高度与边界冗余（低于 2.4m 钢制围挡安全飞）',
+      '评估赛场空调风、能量机关旋转气流与磁场不均（4.1节）对微型机姿态的影响',
+      '建立赛前电池电压/内阻快速筛查机制，杜绝“空中掉电坠机”触发 R49 罚下',
+      '复盘每次试飞黑匣子与结构损伤数据，形成快速迭代闭环'
+    ],
+    tags: ['防飞出2.4m', '抗空调风', '电池快筛', 'R49防罚下'],
+    tip: '安全员手里的急停遥控器是最后一道防线，但真正不吃红牌靠的是机械+飞控的极高飞行稳定性。',
+    prereqs: ['r2_t5', 'r1_t5']
+  },
+
+  // ===== ROW 3: 机库机构与裁判系统线 =====
+  {
+    id: 'r3_t1', col: 1, row: 3, tier: 'TIER I', cat: 'hangar', rule: 'S82 / S83 / 4.3.2.2',
+    title: '机库平台工况与尺寸约束',
+    sub: '400×400 平台、紧邻能量机关立柱、收纳/伸展红线',
+    ruleText: '4.3.2.2：机库安装在战场中央 400×400mm 机库平台（离地 1200mm，紧邻能量机关立柱）。S83：重量不限，装载≤4台，收纳≤300×300×200mm，伸展≤600×300×400mm。',
+    skills: [
+      '精读机库平台 CAD 图纸（图4-30），明确能量机关立柱位置与禁止干涉的伸展方向',
+      '规划 300×300×200mm 极紧凑空间内“4台 141mm 飞机 + 裁判系统 + 电池 + 机构”的立体排布',
+      '确认电池红线（S4）：机库**仅允许大疆电池或干电池**，严禁其他厂家锂电池！',
+      '设计机库底座与机库平台的防滑/定位安装方案（注意 S57 禁止胶类黏性连接场地）'
+    ],
+    tags: ['300×300×200收纳', '600×300×400伸展', '仅大疆电池', '防干涉立柱'],
+    tip: '算笔几何账：300×300 的底面刚好放 2×2 共 4 台 141mm 飞机（282mm），或者上下叠放 2 层！空间极其极限，必须和飞机尺寸联动设计。',
+    prereqs: []
+  },
+  {
+    id: 'r3_t2', col: 2, row: 3, tier: 'TIER II', cat: 'hangar', rule: 'S83 / 2.2.1',
+    title: '四机存储与出库机构设计',
+    sub: '多机独立起降 vs 共用平台转运、限位锁紧机构',
+    ruleText: '2.2.1 机库充分再设计：出入库、转运或对接核心机构的原理或运动链拓扑改变（如独立机位改共用起降平台+主动转运）。S66：变形时不得拆分为独立单体，禁柔性牵引/磁吸连接。',
+    skills: [
+      '方案选型：翻盖/侧开式 2×2 平面展开 vs 电梯/旋转弹夹式共用起降平台',
+      '设计飞机在机库内的防晃动限位卡扣与自动解锁释放机构（防止起飞时刮桨）',
+      '电机/舵机选型与传动计算（注意能量机关下坠 0~50mm 及立柱振动影响）',
+      '控制总伸展包络严格落在 600×300×400mm 内，且出库起飞气流不互相吹翻相邻飞机'
+    ],
+    tags: ['展开/转运机构', '防刮桨释放', 'S66刚性铰接', '气流防干扰'],
+    tip: '下洗气流是机库设计头号隐形杀手！一架飞机起飞时的下洗风如果把旁边待命的 150g 飞机吹歪，就会直接卡死在机库里。',
+    prereqs: ['r3_t1', 'r1_t1']
+  },
+  {
+    id: 'r3_t3', col: 3, row: 3, tier: 'TIER III', cat: 'hangar', rule: '表3-7 / S22',
+    title: '库内通信对接与电控供电',
+    sub: '仅允许库内间接通信、弹针/光耦对接与电源通断',
+    ruleText: '表3-7：空中机器人仅允许通过机库间接通信（表2-9：在机库内可以和机库通信）。表3-4：机库执行机构由电源管理模块 Gimbal 接口供电，Mini PC 接口供运算平台。',
+    skills: [
+      '设计飞机与机库的物理/短距通信对接接口（如弹簧顶针 Pogo Pin 触点、红外/可见光 S81 通信）',
+      '实现起飞前的任务下发（如目标点、起飞指令、敌方阵地状态）与起飞瞬间无阻力脱离',
+      '严格按表3-4接线：机库所有执行机构电源必须受电源管理模块 Gimbal 接口通断控制（S113）',
+      '考虑机库内充电/外接供电维持待机（注意飞机拔离后电池总容量仍须 ≤4Wh）'
+    ],
+    tags: ['PogoPin/光通信', '库内任务下发', 'Gimbal口受控', '无阻力脱离'],
+    tip: '飞机飞出去之后就彻底“失联”了，必须在机库里把所有战术信息喂给它；同时触点绝不能卡住飞机导致起飞翻车！',
+    prereqs: ['r3_t2', 'r2_t1']
+  },
+  {
+    id: 'r3_t4', col: 4, row: 3, tier: 'TIER IV', cat: 'hangar', rule: 'S109 / 3.3 / 3.9',
+    title: '机库裁判系统与红外对准',
+    sub: '主控红外朝向立柱、电源管理、图传散热与防遮挡',
+    ruleText: '表3-3：空中系统裁判系统全装在机库上（主控×1、电源管理×1、相机图传发送端×1）。S109：主控红外接收器须朝向能量机关立柱上的 150×150mm 红外发射区。',
+    skills: [
+      '精准布置主控模块：红外接收器正对立柱 150×150mm 发射区（下边缘齐平平台底面），且上方 60° 锥角及 70mm 半球无导电遮挡',
+      '布置电源管理模块：固定在耐热材料上、散热良好，航空线接口与主控直连（不得串联其他模块）',
+      '布置相机图传发送端：进出风口无遮挡（S147，建议150mm净空），天线 70mm 半球无导电遮挡',
+      '满足快速更换时间（S107）：主控 ≤5min、电源管理 ≤10min、图传 ≤5min'
+    ],
+    tags: ['S109红外对准', '60°无遮挡锥', '图传散热', '快拆维修'],
+    tip: 'S109 是 RM2027 机库专属新坑！如果主控装反了或被碳板挡住，3分钟准备阶段连不上裁判系统服务器，整套空中系统直接变砖。',
+    prereqs: ['r3_t3']
+  },
+  {
+    id: 'r3_t5', col: 5, row: 3, tier: 'TIER V', cat: 'final', rule: 'S83 / S107 / S109',
+    title: '机库整机联调与检录验收',
+    sub: '300×300×200收纳框、展开限位、裁判系统全检',
+    ruleText: '检录需验证机库收纳/伸展尺寸、装载4机状态、裁判系统模块规范与通信、断电保护（S113：Gimbal口断电时执行机构立即断电）。',
+    skills: [
+      '核验机库收纳（≤300×300×200mm）与极限伸展（≤600×300×400mm）尺寸（含裁判系统及支架）',
+      '测试异常离线/断电保护：模拟机库异常离线时，执行机构必须立即断电（表5-4）',
+      '在模拟 1200mm 高机库平台上实测：指挥手远程下发指令 → 开舱/转运 → 4机依次全自动出库起飞',
+      '核验机库主控红外连网成功率与图传画面稳定性'
+    ],
+    tags: ['尺寸双检', '断电即停', '1200mm高台实测', '四机连发'],
+    tip: '机库平台离地 1.2 米，三分钟准备阶段需要队员手托上去安装并连网，务必给机库设计顺手的提手和防呆定位结构！',
+    prereqs: ['r3_t4']
+  },
+  {
+    id: 'r3_t6', col: 6, row: 3, tier: 'TIER VI', cat: 'final', rule: '6.3 / R29',
+    title: '3分钟准备与指挥手协同',
+    sub: '高台快装、库内自检与赛中多波次调度',
+    ruleText: '6.3：3分钟准备阶段将空中系统安装至机库平台并完成上电连网（剩余30s离场），期间严禁转桨（R47）。R29：指挥手可同时操作机库遥控器/自定义终端。',
+    skills: [
+      '制定 90 秒内完成“机库上台 → 红外对准连网 → 装入4台飞机 → 关控检查”的标准 SOP',
+      '配合指挥手定义机库开舱/放飞的防误触逻辑（避免准备阶段或自检阶段误动作）',
+      '针对 BO3/BO5 局间 3 分钟准备，演练“快速更换 4 台满电备用机”的流水线作业',
+      '汇总全赛季机械结构战损库，持续优化薄弱件壁厚与材料工艺'
+    ],
+    tags: ['90秒上架SOP', '局间快换4机', '指挥手联动', '战损复盘'],
+    tip: '比赛胜负往往在准备阶段就埋下伏笔：一套能 60 秒稳稳上架连网的机库，比花里胡哨但装 3 分钟连不上网的机构强十倍。',
+    prereqs: ['r3_t5', 'r1_t5']
+  }
+];
+
+const STORAGE_KEY = 'rm2027_aerial_mech_tech_tree_v1';
+let researchedSet = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'));
+let currentNodeId = null;
+
+const nodesGrid = document.getElementById('nodesGrid');
+const svgEl = document.getElementById('connections');
+
+function renderNodes() {
+  nodesGrid.innerHTML = '';
+
+  // Render Lane Labels (col 1)
+  LANES.forEach(lane => {
+    const lEl = document.createElement('div');
+    lEl.className = 'lane-label';
+    lEl.style.gridColumn = 1;
+    lEl.style.gridRow = lane.row;
+    lEl.style.setProperty('--lane-color', lane.color);
+    lEl.innerHTML = lane.name.replace('\n', '<br>');
+    nodesGrid.appendChild(lEl);
+  });
+
+  // Render Tech Nodes (col + 1 because col 1 is lane label)
+  NODES.forEach(node => {
+    const cat = CATEGORIES[node.cat];
+    const isResearched = researchedSet.has(node.id);
+    const el = document.createElement('div');
+    el.className = 'tech-node' + (isResearched ? ' researched' : '');
+    el.id = 'node-' + node.id;
+    el.style.gridColumn = node.col + 1;
+    el.style.gridRow = node.row;
+    el.style.setProperty('--cat-color', cat.color);
+
+    el.innerHTML = `
+      <div>
+        <div class="node-top">
+          <span class="node-badge">${cat.label}</span>
+          <span class="node-rule">${node.rule}</span>
+        </div>
+        <div class="node-title">${node.title}</div>
+        <div class="node-sub">${node.sub}</div>
+      </div>
+      <div class="node-footer">
+        <span>${node.tier}</span>
+        <span class="status-pill">${isResearched ? '✓ 已掌握' : '待培训'}</span>
+      </div>
+    `;
+
+    el.addEventListener('mouseenter', () => highlightGraph(node.id));
+    el.addEventListener('mouseleave', () => clearHighlight());
+    el.addEventListener('click', () => openDrawer(node.id));
+    el.addEventListener('dblclick', (e) => {
+      e.stopPropagation();
+      toggleResearch(node.id);
+    });
+
+    nodesGrid.appendChild(el);
+  });
+
+  updateProgress();
+  requestAnimationFrame(drawConnections);
+}
+
+function drawConnections() {
+  const bodyRect = document.getElementById('treeBody').getBoundingClientRect();
+  svgEl.setAttribute('width', bodyRect.width);
+  svgEl.setAttribute('height', bodyRect.height);
+  svgEl.innerHTML = '';
+
+  NODES.forEach(target => {
+    const tEl = document.getElementById('node-' + target.id);
+    if (!tEl) return;
+    const tRect = tEl.getBoundingClientRect();
+    const tx = tRect.left - bodyRect.left;
+    const ty = tRect.top - bodyRect.top + tRect.height / 2;
+
+    target.prereqs.forEach((srcId, idx) => {
+      const sEl = document.getElementById('node-' + srcId);
+      if (!sEl) return;
+      const sRect = sEl.getBoundingClientRect();
+      const sx = sRect.right - bodyRect.left;
+      const sy = sRect.top - bodyRect.top + sRect.height / 2;
+
+      const srcNode = NODES.find(n => n.id === srcId);
+      const colDiff = target.col - srcNode.col;
+
+      let d = '';
+      if (colDiff === 1) {
+        const midX = sx + (tx - sx) * 0.5 + (idx % 2 === 0 ? -3 : 3);
+        if (Math.abs(sy - ty) < 2) {
+          d = `M ${sx} ${sy} L ${tx} ${ty}`;
+        } else {
+          d = `M ${sx} ${sy} L ${midX} ${sy} L ${midX} ${ty} L ${tx} ${ty}`;
+        }
+      } else {
+        const gutterY = sRect.bottom - bodyRect.top + 10;
+        const exitX = sx + 12;
+        const enterX = tx - 12;
+        d = `M ${sx} ${sy} L ${exitX} ${sy} L ${exitX} ${gutterY} L ${enterX} ${gutterY} L ${enterX} ${ty} L ${tx} ${ty}`;
+      }
+
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', d);
+      path.setAttribute('class', 'conn-path' + (researchedSet.has(srcId) && researchedSet.has(target.id) ? ' researched' : ''));
+      path.dataset.from = srcId;
+      path.dataset.to = target.id;
+      svgEl.appendChild(path);
+    });
+  });
+}
+
+function getUpstream(id, visited = new Set()) {
+  const node = NODES.find(n => n.id === id);
+  if (!node) return visited;
+  node.prereqs.forEach(p => {
+    if (!visited.has(p)) { visited.add(p); getUpstream(p, visited); }
+  });
+  return visited;
+}
+
+function getDownstream(id, visited = new Set()) {
+  NODES.forEach(n => {
+    if (n.prereqs.includes(id) && !visited.has(n.id)) {
+      visited.add(n.id); getDownstream(n.id, visited);
+    }
+  });
+  return visited;
+}
+
+function highlightGraph(focusId) {
+  const up = getUpstream(focusId);
+  const down = getDownstream(focusId);
+  const related = new Set([focusId, ...up, ...down]);
+
+  document.querySelectorAll('.tech-node').forEach(el => {
+    const nid = el.id.replace('node-', '');
+    el.classList.toggle('dimmed', !related.has(nid));
+  });
+
+  document.querySelectorAll('.conn-path').forEach(p => {
+    const from = p.dataset.from, to = p.dataset.to;
+    const isUpEdge = (to === focusId || up.has(to)) && up.has(from);
+    const isDownEdge = (from === focusId || down.has(from)) && down.has(to);
+
+    p.classList.remove('dimmed', 'highlight-up', 'highlight-down');
+    if (isUpEdge) { p.classList.add('highlight-up'); svgEl.appendChild(p); }
+    else if (isDownEdge) { p.classList.add('highlight-down'); svgEl.appendChild(p); }
+    else { p.classList.add('dimmed'); }
+  });
+}
+
+function clearHighlight() {
+  document.querySelectorAll('.tech-node').forEach(el => el.classList.remove('dimmed'));
+  document.querySelectorAll('.conn-path').forEach(p => p.classList.remove('dimmed', 'highlight-up', 'highlight-down'));
+}
+
+function openDrawer(id) {
+  currentNodeId = id;
+  const node = NODES.find(n => n.id === id);
+  if (!node) return;
+
+  document.querySelectorAll('.tech-node').forEach(el => el.classList.remove('selected'));
+  document.getElementById('node-' + id)?.classList.add('selected');
+
+  document.getElementById('dTier').textContent = `${node.tier} · ${CATEGORIES[node.cat].label} · ${node.rule}`;
+  document.getElementById('dTitle').textContent = node.title;
+  document.getElementById('dRule').textContent = node.ruleText;
+  document.getElementById('dSkills').innerHTML = node.skills.map(s => `<li>${s}</li>`).join('');
+  document.getElementById('dTags').innerHTML = node.tags.map(t => `<span class="tag-chip">${t}</span>`).join('');
+  document.getElementById('dTip').textContent = node.tip;
+
+  syncDrawerBtn();
+  document.getElementById('detailDrawer').classList.add('open');
+  document.getElementById('drawerBackdrop').classList.add('open');
+}
+
+function closeDrawer() {
+  document.getElementById('detailDrawer').classList.remove('open');
+  document.getElementById('drawerBackdrop').classList.remove('open');
+  document.querySelectorAll('.tech-node').forEach(el => el.classList.remove('selected'));
+  currentNodeId = null;
+}
+
+function syncDrawerBtn() {
+  const btn = document.getElementById('dResearchBtn');
+  if (!currentNodeId) return;
+  const isDone = researchedSet.has(currentNodeId);
+  btn.textContent = isDone ? '✓ 已掌握（点击取消标记）' : '点亮此科技节点';
+  btn.classList.toggle('is-done', isDone);
+}
+
+function toggleResearch(id) {
+  if (researchedSet.has(id)) researchedSet.delete(id);
+  else researchedSet.add(id);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify([...researchedSet]));
+  const el = document.getElementById('node-' + id);
+  if (el) {
+    const isDone = researchedSet.has(id);
+    el.classList.toggle('researched', isDone);
+    el.querySelector('.status-pill').textContent = isDone ? '✓ 已掌握' : '待培训';
+  }
+  updateProgress();
+  drawConnections();
+  if (currentNodeId === id) syncDrawerBtn();
+}
+
+function toggleCurrentResearch() { if (currentNodeId) toggleResearch(currentNodeId); }
+
+function updateProgress() {
+  const total = NODES.length, done = researchedSet.size;
+  document.getElementById('progressCount').textContent = `${done} / ${total}`;
+  document.getElementById('progressFill').style.width = `${(done / total) * 100}%`;
+}
+
+function resetProgress() {
+  researchedSet.clear();
+  localStorage.removeItem(STORAGE_KEY);
+  renderNodes();
+  if (currentNodeId) syncDrawerBtn();
+}
+
+window.addEventListener('resize', drawConnections);
+window.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+
+renderNodes();
+</script>
+</body>
+</html>
